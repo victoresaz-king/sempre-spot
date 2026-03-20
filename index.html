@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sempre Spot — Gerador de Mídia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0b08;
+    --surface: #151209;
+    --surface2: #1c1710;
+    --border: #2a2115;
+    --border-bright: #3d3120;
+    --accent: #f7700a;
+    --accent-light: #ff8c35;
+    --accent-glow: rgba(247,112,10,0.15);
+    --accent-glow2: rgba(247,112,10,0.07);
+    --text: #f0ece5;
+    --text-muted: #7a6e5e;
+    --text-dim: #3d3525;
+    --success: #22c17a;
+    --danger: #ff4757;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 85% 5%, rgba(247,112,10,0.09) 0%, transparent 55%),
+      radial-gradient(ellipse 40% 40% at 5% 90%, rgba(247,112,10,0.04) 0%, transparent 50%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* HEADER */
+  header {
+    position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 26px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(13,11,8,0.92);
+    backdrop-filter: blur(16px);
+  }
+  .logo-wrap { display: flex; align-items: center; gap: 10px; }
+  .logo-wrap svg { height: 34px; width: auto; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .header-badge {
+    font-size: 10.5px; font-family: 'IBM Plex Mono', monospace;
+    color: var(--accent-light);
+    border: 1px solid rgba(247,112,10,0.25);
+    padding: 4px 10px; border-radius: 20px;
+    background: var(--accent-glow2);
+  }
+  .mode-toggle {
+    display: flex; align-items: center; gap: 5px;
+    background: var(--surface2); border: 1px solid var(--border-bright);
+    border-radius: 8px; padding: 4px 5px;
+  }
+  .mode-btn {
+    padding: 5px 13px; border-radius: 6px; border: none;
+    background: transparent; color: var(--text-muted);
+    font-family: 'Nunito', sans-serif; font-size: 12px; font-weight: 800;
+    cursor: pointer; transition: all 0.18s; letter-spacing: 0.3px;
+  }
+  .mode-btn.active { background: var(--accent); color: #fff; box-shadow: 0 2px 10px rgba(247,112,10,0.35); }
+
+  /* LAYOUT */
+  .app {
+    position: relative; z-index: 1;
+    display: grid; grid-template-columns: 355px 1fr;
+    height: calc(100vh - 61px);
+  }
+
+  /* LEFT PANEL */
+  .panel-form {
+    border-right: 1px solid var(--border);
+    overflow-y: auto; padding: 20px 18px;
+    display: flex; flex-direction: column; gap: 17px;
+  }
+  .panel-form::-webkit-scrollbar { width: 3px; }
+  .panel-form::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+
+  .section-label {
+    font-size: 10px; font-weight: 800; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px;
+  }
+  .section-label .num { color: var(--accent); margin-right: 4px; }
+
+  .type-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .type-btn {
+    padding: 10px 5px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    cursor: pointer; text-align: center; transition: all 0.15s;
+    color: var(--text-muted); font-family: 'Nunito', sans-serif;
+  }
+  .type-btn:hover { border-color: var(--border-bright); color: var(--text); }
+  .type-btn.active { background: var(--accent-glow); border-color: var(--accent); color: var(--accent); }
+  .type-btn .ti { font-size: 18px; display: block; margin-bottom: 4px; }
+  .type-btn .tn { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; display: block; }
+  .type-btn .td { font-size: 10px; font-family: 'IBM Plex Mono', monospace; opacity: 0.55; display: block; margin-top: 1px; }
+
+  .tone-grid { display: flex; flex-direction: column; gap: 6px; }
+  .tone-btn {
+    padding: 10px 12px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    cursor: pointer; display: flex; align-items: center; gap: 10px;
+    transition: all 0.15s; color: var(--text-muted); font-family: 'Nunito', sans-serif; text-align: left;
+  }
+  .tone-btn:hover { border-color: var(--border-bright); color: var(--text); }
+  .tone-btn.active { background: var(--accent-glow); border-color: var(--accent); color: var(--text); }
+  .tone-btn[data-tone="urgente"].active { background: rgba(255,71,87,0.09); border-color: var(--danger); }
+  .tone-btn[data-tone="urgente"].active .tdot { background: var(--danger); box-shadow: 0 0 7px var(--danger); }
+  .tone-btn[data-tone="popular"].active { background: rgba(34,193,122,0.08); border-color: var(--success); }
+  .tone-btn[data-tone="popular"].active .tdot { background: var(--success); box-shadow: 0 0 7px var(--success); }
+  .tdot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--text-dim); flex-shrink: 0; transition: all 0.15s;
+  }
+  .tone-btn.active .tdot { background: var(--accent); box-shadow: 0 0 7px var(--accent); }
+  .tinfo { flex: 1; }
+  .tname { font-size: 12px; font-weight: 700; display: block; }
+  .tdesc { font-size: 11px; opacity: 0.5; margin-top: 1px; }
+
+  .field-group { display: flex; flex-direction: column; gap: 10px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); }
+  .field input, .field textarea {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 12px; color: var(--text);
+    font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 600;
+    transition: border-color 0.15s, background 0.15s; outline: none; width: 100%; resize: none;
+  }
+  .field input::placeholder, .field textarea::placeholder { color: var(--text-dim); font-weight: 400; }
+  .field input:focus, .field textarea:focus { border-color: var(--accent); background: var(--accent-glow2); }
+
+  /* BATCH */
+  .promo-list { display: flex; flex-direction: column; gap: 6px; }
+  .promo-row {
+    display: flex; align-items: center; gap: 7px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 11px; transition: border-color 0.15s;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from { opacity:0;transform:translateY(-4px);} to {opacity:1;transform:translateY(0);} }
+  .promo-row:focus-within { border-color: var(--accent); background: var(--accent-glow2); }
+  .promo-num {
+    width: 19px; height: 19px; background: var(--accent); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 800; color: #fff; flex-shrink: 0;
+  }
+  .promo-input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: var(--text); font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 600;
+  }
+  .promo-input::placeholder { color: var(--text-dim); font-weight: 400; }
+  .promo-del {
+    background: none; border: none; cursor: pointer;
+    color: var(--text-dim); font-size: 15px; line-height: 1; padding: 2px; transition: color 0.15s;
+  }
+  .promo-del:hover { color: var(--danger); }
+  .btn-add-promo {
+    display: flex; align-items: center; gap: 7px;
+    padding: 8px 13px; background: var(--surface);
+    border: 1px dashed var(--border-bright); border-radius: 8px;
+    color: var(--text-muted); font-family: 'Nunito', sans-serif; font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-add-promo:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-glow2); }
+  .btn-add-promo:disabled { opacity: 0.35; cursor: not-allowed; }
+  .batch-hint { font-size: 11px; color: var(--text-dim); line-height: 1.5; padding: 0 2px; }
+
+  /* GENERATE BTN */
+  .btn-generate {
+    width: 100%; padding: 13px; background: var(--accent);
+    border: none; border-radius: var(--radius); color: #fff;
+    font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 2.5px;
+    cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden;
+    box-shadow: 0 4px 20px rgba(247,112,10,0.35);
+  }
+  .btn-generate::before {
+    content:''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 60%);
+  }
+  .btn-generate:hover:not(:disabled) { background: var(--accent-light); transform: translateY(-1px); box-shadow: 0 6px 28px rgba(247,112,10,0.5); }
+  .btn-generate:active:not(:disabled) { transform: translateY(0); }
+  .btn-generate:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .btn-generate .spinner {
+    display: none; width: 15px; height: 15px;
+    border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff;
+    border-radius: 50%; animation: spin 0.7s linear infinite; margin: 0 auto;
+  }
+  .btn-generate.loading .btext { display: none; }
+  .btn-generate.loading .spinner { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-msg {
+    background: rgba(255,71,87,0.08); border: 1px solid rgba(255,71,87,0.25);
+    border-radius: 8px; padding: 10px 13px; color: #ff8a94;
+    font-size: 12px; line-height: 1.6; display: none;
+  }
+  .error-msg.show { display: block; }
+
+  /* RIGHT PANEL */
+  .panel-right { display: grid; grid-template-rows: 1fr 255px; overflow: hidden; }
+  .panel-output {
+    padding: 22px 26px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+  }
+  .panel-output::-webkit-scrollbar { width: 3px; }
+  .panel-output::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+
+  .output-header { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .output-actions { display: flex; gap: 7px; }
+  .btn-action {
+    padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text-muted);
+    font-size: 12px; font-family: 'Nunito', sans-serif; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; gap: 5px; transition: all 0.15s;
+  }
+  .btn-action:hover { border-color: var(--border-bright); color: var(--text); }
+  .btn-action.copied { border-color: var(--success); color: var(--success); background: rgba(34,193,122,0.08); }
+
+  .counter-strip {
+    display: none; gap: 14px; padding: 7px 13px;
+    background: var(--accent-glow2); border: 1px solid rgba(247,112,10,0.14);
+    border-radius: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-muted); flex-shrink: 0;
+  }
+  .counter-strip.show { display: flex; }
+  .counter-strip span b { color: var(--accent-light); font-weight: 600; }
+
+  /* SINGLE OUTPUT BOX */
+  .output-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px 24px; min-height: 160px;
+  }
+  .output-box.empty { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 9px; }
+  .empty-icon { font-size: 36px; opacity: 0.22; }
+  .empty-text { font-size: 13px; color: var(--text-muted); text-align: center; line-height: 1.6; }
+  #output-text {
+    font-family: 'IBM Plex Mono', monospace; font-size: 13px;
+    line-height: 1.9; color: var(--text); white-space: pre-wrap; display: none;
+  }
+  .output-box.has-content #output-text { display: block; }
+  .output-box.has-content .ostate { display: none !important; }
+
+  /* BATCH RESULTS */
+  .batch-results { display: flex; flex-direction: column; gap: 12px; }
+  .spot-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden; animation: fadeIn 0.28s ease;
+  }
+  .spot-card:hover { border-color: var(--border-bright); }
+  .spot-card-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 17px; background: var(--surface2); border-bottom: 1px solid var(--border);
+  }
+  .spot-label { display: flex; align-items: center; gap: 9px; }
+  .spot-n {
+    width: 21px; height: 21px; background: var(--accent); border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; color: #fff; flex-shrink: 0;
+  }
+  .spot-promo { font-size: 12px; font-weight: 700; color: var(--text); }
+  .spot-meta-pill {
+    font-size: 10.5px; font-family: 'IBM Plex Mono', monospace; color: var(--accent-light);
+    background: var(--accent-glow2); border: 1px solid rgba(247,112,10,0.2);
+    padding: 3px 9px; border-radius: 12px;
+  }
+  .spot-card-body { padding: 16px 18px; }
+  .spot-card-text { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; line-height: 1.85; color: var(--text); white-space: pre-wrap; }
+  .spot-card-body.loading { display: flex; align-items: center; gap: 9px; color: var(--text-muted); font-size: 12px; min-height: 55px; }
+  .mini-spin { width: 13px; height: 13px; border: 2px solid rgba(247,112,10,0.25); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
+
+  .cursor { display: inline-block; width: 2px; height: 1em; background: var(--accent); margin-left: 2px; vertical-align: text-bottom; animation: blink 1s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .batch-global-bar {
+    display: none; gap: 7px; flex-shrink: 0;
+  }
+  .batch-global-bar.show { display: flex; }
+
+  /* HISTORY */
+  .panel-history {
+    border-top: 1px solid var(--border); background: rgba(21,18,9,0.75);
+    padding: 13px 26px; overflow: hidden; display: flex; flex-direction: column; gap: 9px;
+  }
+  .hist-hdr { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .hist-list { display: flex; gap: 9px; overflow-x: auto; padding-bottom: 5px; flex: 1; }
+  .hist-list::-webkit-scrollbar { height: 3px; }
+  .hist-list::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+  .hist-card {
+    flex-shrink: 0; width: 195px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 10px 12px; cursor: pointer; transition: all 0.15s;
+  }
+  .hist-card:hover { border-color: var(--accent); background: var(--accent-glow2); }
+  .hc-type { font-size: 10px; font-family: 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); margin-bottom: 4px; }
+  .hc-prev { font-size: 11px; color: var(--text-muted); line-height: 1.45; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .hc-time { font-size: 10px; font-family: 'IBM Plex Mono', monospace; color: var(--text-dim); margin-top: 6px; }
+  .hist-empty { display: flex; align-items: center; justify-content: center; width: 100%; color: var(--text-dim); font-size: 12px; font-style: italic; }
+  .btn-clr { font-size: 11px; color: var(--text-dim); background: none; border: none; cursor: pointer; padding: 3px 7px; border-radius: 5px; font-family: 'Nunito', sans-serif; font-weight: 700; transition: color 0.15s; }
+  .btn-clr:hover { color: var(--danger); }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: var(--surface);
+    border: 1px solid var(--success); color: var(--success); padding: 8px 15px;
+    border-radius: 8px; font-size: 12px; font-family: 'IBM Plex Mono', monospace;
+    z-index: 1000; opacity: 0; transform: translateY(10px);
+    transition: all 0.22s ease; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  ::-webkit-scrollbar { width: 3px; height: 3px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-wrap">
+    <svg viewBox="0 0 215 38" xmlns="http://www.w3.org/2000/svg" fill="none">
+      <rect width="38" height="38" rx="9" fill="#f7700a"/>
+      <circle cx="19" cy="25" r="2.5" fill="white"/>
+      <path d="M14 21 Q19 16.5 24 21" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M10.5 17.5 Q19 10.5 27.5 17.5" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M7 14 Q19 5 31 14" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+      <text x="48" y="16" font-family="Nunito,sans-serif" font-weight="900" font-size="15.5" fill="#f0ece5" letter-spacing="1.2">SEMPRE</text>
+      <rect x="48" y="20" width="161" height="1.5" fill="#f7700a" rx="0.75"/>
+      <text x="48" y="34" font-family="Nunito,sans-serif" font-weight="700" font-size="11.5" fill="#7a6e5e" letter-spacing="4.2">INTERNET</text>
+    </svg>
+  </div>
+  <div class="header-right">
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="btn-mode-single" onclick="setMode('single')">Spot único</button>
+      <button class="mode-btn" id="btn-mode-batch" onclick="setMode('batch')">Multi-spot</button>
+    </div>
+    <div class="header-badge">✦ Claude AI</div>
+  </div>
+</header>
+
+<div class="app">
+  <!-- LEFT -->
+  <aside class="panel-form">
+
+    <div>
+      <div class="section-label"><span class="num">01</span>Tipo de Peça</div>
+      <div class="type-grid">
+        <button class="type-btn active" data-type="radio30" onclick="selType(this)">
+          <span class="ti">📻</span><span class="tn">Rádio</span><span class="td">30 seg</span>
+        </button>
+        <button class="type-btn" data-type="radio60" onclick="selType(this)">
+          <span class="ti">📻</span><span class="tn">Rádio</span><span class="td">60 seg</span>
+        </button>
+        <button class="type-btn" data-type="carro" onclick="selType(this)">
+          <span class="ti">📢</span><span class="tn">Carro</span><span class="td">de som</span>
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label"><span class="num">02</span>Tom de Voz</div>
+      <div class="tone-grid">
+        <button class="tone-btn" data-tone="urgente" onclick="selTone(this)">
+          <span class="tdot"></span>
+          <span class="tinfo"><span class="tname">Urgente / Agressivo</span><span class="tdesc">Oferta relâmpago, prazo limitado</span></span>
+        </button>
+        <button class="tone-btn active" data-tone="institucional" onclick="selTone(this)">
+          <span class="tdot"></span>
+          <span class="tinfo"><span class="tname">Institucional / Confiança</span><span class="tdesc">Autoridade, qualidade, credibilidade</span></span>
+        </button>
+        <button class="tone-btn" data-tone="popular" onclick="selTone(this)">
+          <span class="tdot"></span>
+          <span class="tinfo"><span class="tname">Descontraído / Popular</span><span class="tdesc">Próximo, simples, direto ao bairro</span></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- SINGLE -->
+    <div id="sec-single">
+      <div class="section-label"><span class="num">03</span>Oferta</div>
+      <div class="field-group">
+        <div class="field">
+          <label>Plano / Oferta</label>
+          <input type="text" id="f-plano" placeholder="ex: 300 Mega por R$ 79/mês"/>
+        </div>
+        <div class="field">
+          <label>Promoção / Desconto</label>
+          <input type="text" id="f-promo" placeholder="ex: Instalação grátis + 1 mês sem cobrança"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- BATCH -->
+    <div id="sec-batch" style="display:none">
+      <div class="section-label"><span class="num">03</span>Promoções — Multi-spot</div>
+      <div class="field-group">
+        <div class="promo-list" id="promo-list"></div>
+        <button class="btn-add-promo" id="btn-add" onclick="addPromo()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Adicionar promoção
+        </button>
+        <p class="batch-hint">Cada promoção gera um spot separado com o mesmo telefone e contexto.</p>
+      </div>
+    </div>
+
+    <!-- SHARED -->
+    <div>
+      <div class="section-label"><span class="num">04</span>Dados Fixos</div>
+      <div class="field-group">
+        <div class="field">
+          <label>Telefone / WhatsApp</label>
+          <input type="text" id="f-tel" placeholder="ex: 0800 300 0800"/>
+        </div>
+        <div class="field">
+          <label>Contexto adicional <span style="color:var(--text-dim);font-weight:400;text-transform:none;letter-spacing:0">(opcional)</span></label>
+          <textarea id="f-obs" rows="2" placeholder="ex: Campanha para Belo Horizonte, junho 2025"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div id="err-msg" class="error-msg"></div>
+
+    <button class="btn-generate" id="btn-gen" onclick="generate()">
+      <span class="btext">GERAR SPOT</span>
+      <div class="spinner"></div>
+    </button>
+
+  </aside>
+
+  <!-- RIGHT -->
+  <main class="panel-right">
+    <div class="panel-output">
+      <div class="output-header">
+        <div class="section-label" style="margin:0"><span class="num" style="color:var(--accent)">05 </span>Texto Gerado</div>
+        <div style="display:flex;gap:7px;align-items:center">
+          <div class="output-actions" id="out-actions" style="display:none">
+            <button class="btn-action" id="btn-copy" onclick="copySingle()">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copiar
+            </button>
+            <button class="btn-action" onclick="exportSingle()">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              .txt
+            </button>
+          </div>
+          <div class="batch-global-bar" id="batch-bar">
+            <button class="btn-action" onclick="copyAll()">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copiar todos
+            </button>
+            <button class="btn-action" onclick="exportAll()">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Exportar .txt
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="counter-strip" id="counter">
+        <span>⏱ <b id="c-time">—</b></span>
+        <span>Palavras: <b id="c-words">—</b></span>
+        <span>Chars: <b id="c-chars">—</b></span>
+      </div>
+
+      <!-- SINGLE -->
+      <div id="wrap-single">
+        <div class="output-box empty" id="out-box">
+          <div class="ostate" style="display:flex;flex-direction:column;align-items:center;gap:9px">
+            <span class="empty-icon">🎙️</span>
+            <span class="empty-text">Configure a peça ao lado<br>e clique em <strong>Gerar Spot</strong></span>
+          </div>
+          <pre id="out-text"></pre>
+        </div>
+      </div>
+
+      <!-- BATCH -->
+      <div id="wrap-batch" style="display:none">
+        <div class="output-box empty" id="batch-empty">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:9px">
+            <span class="empty-icon">🎙️</span>
+            <span class="empty-text">Adicione as promoções ao lado<br>e clique em <strong>Gerar Spots</strong></span>
+          </div>
+        </div>
+        <div class="batch-results" id="batch-results" style="display:none"></div>
+      </div>
+
+    </div>
+
+    <!-- HISTORY -->
+    <div class="panel-history">
+      <div class="hist-hdr">
+        <div class="section-label" style="margin:0"><span style="color:var(--accent)">◆ </span>Histórico</div>
+        <button class="btn-clr" onclick="clearHist()">Limpar</button>
+      </div>
+      <div class="hist-list" id="hist-list"><div class="hist-empty">Nenhuma peça gerada ainda.</div></div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let mode = 'single', sType = 'radio30', sTone = 'institucional';
+let histItems = [], batchTexts = {}, isGen = false, pCount = 0;
+
+const typeMap = {
+  radio30: { label: 'spot de rádio de 30 segundos', words: '70 a 80 palavras' },
+  radio60: { label: 'spot de rádio de 60 segundos', words: '140 a 160 palavras' },
+  carro:   { label: 'chamada de carro de som',       words: '50 a 70 palavras — repita o telefone ao menos duas vezes' },
+};
+const toneMap = {
+  urgente:       'urgente e agressivo: senso de urgência, prazo limitado, imperativo forte.',
+  institucional: 'institucional e confiável: autoridade, qualidade do serviço, confiança na marca.',
+  popular:       'descontraído e popular: linguagem simples, próximo da comunidade, amigável.',
+};
+
+function setMode(m) {
+  mode = m;
+  ['single','batch'].forEach(x => {
+    document.getElementById('btn-mode-'+x).classList.toggle('active', x===m);
+    document.getElementById('sec-'+x).style.display = x===m ? 'block' : 'none';
+    document.getElementById('wrap-'+x).style.display = x===m ? 'block' : 'none';
+  });
+  document.getElementById('out-actions').style.display = 'none';
+  document.getElementById('batch-bar').classList.remove('show');
+  document.getElementById('counter').classList.remove('show');
+  document.querySelector('.btext').textContent = m === 'batch' ? 'GERAR TODOS OS SPOTS' : 'GERAR SPOT';
+  if (m === 'batch' && !document.querySelectorAll('.promo-row').length) { addPromo(); addPromo(); }
+}
+
+function selType(btn) { document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); sType=btn.dataset.type; }
+function selTone(btn) { document.querySelectorAll('.tone-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); sTone=btn.dataset.tone; }
+
+function addPromo() {
+  const list = document.getElementById('promo-list');
+  const addBtn = document.getElementById('btn-add');
+  if (list.children.length >= 6) { addBtn.disabled=true; return; }
+  pCount++;
+  const id = 'p'+pCount;
+  const row = document.createElement('div');
+  row.className = 'promo-row'; row.dataset.id = id;
+  row.innerHTML = `<span class="promo-num">${list.children.length+1}</span>
+    <input class="promo-input" id="${id}" placeholder="ex: 500 Mega por R$99/mês + Wi-Fi grátis"/>
+    <button class="promo-del" onclick="delPromo(this)">×</button>`;
+  list.appendChild(row);
+  renum();
+  addBtn.disabled = list.children.length >= 6;
+  document.getElementById(id).focus();
+}
+
+function delPromo(btn) {
+  btn.closest('.promo-row').remove();
+  renum();
+  document.getElementById('btn-add').disabled = false;
+}
+
+function renum() {
+  document.querySelectorAll('.promo-row').forEach((r,i)=>r.querySelector('.promo-num').textContent=i+1);
+}
+
+function getPromos() {
+  return [...document.querySelectorAll('.promo-input')].map(e=>e.value.trim()).filter(Boolean);
+}
+
+function buildPrompt(plano, promo, tel, obs) {
+  const t = typeMap[sType];
+  let p = `Você é um redator publicitário especialista em mídia de rádio e carro de som no Brasil.
+
+Escreva um ${t.label} para a empresa de internet "Sempre Internet".
+Tom de voz: ${toneMap[sTone]}
+Use aproximadamente ${t.words}.
+
+Dados da campanha:`;
+  if (plano) p += `\n- Plano/oferta: ${plano}`;
+  if (promo) p += `\n- Promoção: ${promo}`;
+  if (tel)   p += `\n- Contato: ${tel}`;
+  if (obs)   p += `\n- Contexto: ${obs}`;
+  p += `\n\nRegras:
+- Mencione "Sempre Internet" ao menos uma vez.
+- Se for carro de som, comece com "ATENÇÃO, ATENÇÃO!" e repita o telefone no final.
+- Escreva SOMENTE o texto final de locução. Sem notas de produção, colchetes ou explicações.
+- Termine com CTA claro e o contato.`;
+  return p;
+}
+
+async function generate() {
+  if (isGen) return;
+  mode === 'single' ? await genSingle() : await genBatch();
+}
+
+async function genSingle() {
+  const plano = document.getElementById('f-plano').value.trim();
+  const promo = document.getElementById('f-promo').value.trim();
+  const tel   = document.getElementById('f-tel').value.trim();
+  const obs   = document.getElementById('f-obs').value.trim();
+  const errEl = document.getElementById('err-msg');
+  errEl.classList.remove('show');
+  if (!plano) { errEl.textContent='⚠ Preencha o campo "Plano / Oferta".'; errEl.classList.add('show'); return; }
+
+  isGen=true; setLoading(true);
+  const box=document.getElementById('out-box'), txt=document.getElementById('out-text');
+  box.className='output-box';
+  box.querySelector('.ostate').style.display='none';
+  txt.innerHTML=''; txt.style.display='block';
+  document.getElementById('out-actions').style.display='none';
+  document.getElementById('counter').classList.remove('show');
+
+  try {
+    const full = await stream(buildPrompt(plano, promo, tel, obs), txt);
+    box.classList.add('has-content');
+    setCounter(full);
+    document.getElementById('counter').classList.add('show');
+    document.getElementById('out-actions').style.display='flex';
+    addHist(full, typeMap[sType].label, getTime(full));
+  } catch(e) {
+    box.className='output-box empty';
+    box.querySelector('.ostate').style.display='flex';
+    txt.style.display='none';
+    errEl.textContent=`⚠ Erro: ${e.message}`; errEl.classList.add('show');
+  }
+  isGen=false; setLoading(false);
+}
+
+async function genBatch() {
+  const promos = getPromos();
+  const tel = document.getElementById('f-tel').value.trim();
+  const obs = document.getElementById('f-obs').value.trim();
+  const errEl = document.getElementById('err-msg');
+  errEl.classList.remove('show');
+  if (!promos.length) { errEl.textContent='⚠ Adicione ao menos uma promoção.'; errEl.classList.add('show'); return; }
+
+  isGen=true; setLoading(true); batchTexts={};
+
+  const bEmpty = document.getElementById('batch-empty');
+  const bResults = document.getElementById('batch-results');
+  bEmpty.style.display='none'; bResults.style.display='flex'; bResults.innerHTML='';
+  document.getElementById('batch-bar').classList.remove('show');
+
+  promos.forEach((promo, i) => {
+    const card = document.createElement('div');
+    card.className='spot-card'; card.id=`sc${i}`;
+    card.innerHTML=`
+      <div class="spot-card-hdr">
+        <div class="spot-label">
+          <span class="spot-n">${i+1}</span>
+          <span class="spot-promo">${esc(promo.length>55?promo.slice(0,55)+'…':promo)}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:7px">
+          <span class="spot-meta-pill" id="sm${i}">aguardando…</span>
+          <div id="sa${i}" style="display:none">
+            <button class="btn-action" onclick="copySpot(${i})">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copiar
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="spot-card-body loading" id="sb${i}"><div class="mini-spin"></div><span>Gerando…</span></div>`;
+    bResults.appendChild(card);
+  });
+
+  for (let i=0; i<promos.length; i++) {
+    const body=document.getElementById(`sb${i}`);
+    const meta=document.getElementById(`sm${i}`);
+    meta.textContent='gerando…';
+    body.className='spot-card-body';
+    const pre=document.createElement('pre');
+    pre.className='spot-card-text';
+    pre.innerHTML='<span class="cursor"></span>';
+    body.innerHTML=''; body.appendChild(pre);
+
+    try {
+      const full = await stream(buildPrompt(promos[i],'',tel,obs), pre);
+      batchTexts[i]=full;
+      const t=getTime(full);
+      meta.textContent=`⏱ ${t} · ${full.trim().split(/\s+/).length} palavras`;
+      document.getElementById(`sa${i}`).style.display='block';
+      addHist(full, `Spot ${i+1} — ${typeMap[sType].label}`, t);
+    } catch(e) {
+      pre.textContent=`⚠ Erro: ${e.message}`; meta.textContent='erro';
+    }
+  }
+
+  document.getElementById('batch-bar').classList.add('show');
+  isGen=false; setLoading(false);
+}
+
+async function stream(prompt, el) {
+  const res = await fetch('/api/generate', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      model:'claude-sonnet-4-20250514', max_tokens:1000, stream:true,
+      messages:[{role:'user',content:prompt}]
+    })
+  });
+  if (!res.ok) { const e=await res.json(); throw new Error(e.error?.message||'Erro na API'); }
+
+  const reader=res.body.getReader(), dec=new TextDecoder();
+  let full='';
+  while(true) {
+    const {done,value}=await reader.read();
+    if(done)break;
+    for(const line of dec.decode(value).split('\n')) {
+      if(!line.startsWith('data: '))continue;
+      const d=line.slice(6).trim();
+      if(d==='[DONE]')break;
+      try {
+        const j=JSON.parse(d);
+        if(j.type==='content_block_delta'&&j.delta?.text) {
+          full+=j.delta.text;
+          el.innerHTML=esc(full)+'<span class="cursor"></span>';
+          el.scrollIntoView({block:'end',behavior:'smooth'});
+        }
+      }catch{}
+    }
+  }
+  el.innerHTML=esc(full);
+  return full;
+}
+
+function setCounter(text) {
+  const w=text.trim().split(/\s+/).length;
+  const s=Math.round(w/2.5);
+  document.getElementById('c-time').textContent = s>=60?`${Math.floor(s/60)}min ${s%60}s`:`${s}s`;
+  document.getElementById('c-words').textContent = w;
+  document.getElementById('c-chars').textContent = text.trim().length;
+}
+
+function getTime(text) {
+  const w=text.trim().split(/\s+/).length, s=Math.round(w/2.5);
+  return s>=60?`${Math.floor(s/60)}min ${s%60}s`:`${s}s`;
+}
+
+function setLoading(v) {
+  const btn=document.getElementById('btn-gen');
+  btn.disabled=v; btn.classList.toggle('loading',v);
+}
+
+function copySingle() {
+  const t=document.getElementById('out-text').textContent;
+  const btn=document.getElementById('btn-copy');
+  navigator.clipboard.writeText(t).then(()=>{
+    btn.classList.add('copied');
+    btn.innerHTML=`<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Copiado!`;
+    setTimeout(()=>{btn.classList.remove('copied');btn.innerHTML=`<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copiar`;},2000);
+  });
+}
+
+function copySpot(i) { navigator.clipboard.writeText(batchTexts[i]||'').then(()=>toast(`Spot ${i+1} copiado!`)); }
+
+function copyAll() {
+  const all=Object.values(batchTexts).join('\n\n---\n\n');
+  navigator.clipboard.writeText(all).then(()=>toast('Todos os spots copiados!'));
+}
+
+function exportSingle() {
+  const t=document.getElementById('out-text').textContent;
+  dl(t,`SempreInternet_${sType}_${today()}.txt`);
+}
+
+function exportAll() {
+  const parts=Object.entries(batchTexts).map(([i,txt])=>{
+    const promo=document.querySelectorAll('.promo-input')[+i]?.value||`Promo ${+i+1}`;
+    return `=== SPOT ${+i+1} — ${promo} ===\n\n${txt}`;
+  });
+  dl(parts.join('\n\n'+'─'.repeat(50)+'\n\n'),`SempreInternet_MultiSpot_${today()}.txt`);
+}
+
+function dl(text, name) {
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+  a.download=name; a.click(); toast('Exportado!');
+}
+
+function addHist(text, type, time) {
+  histItems.unshift({id:Date.now(),type,time,text,at:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})});
+  renderHist();
+}
+
+function renderHist() {
+  const list=document.getElementById('hist-list');
+  if(!histItems.length){list.innerHTML='<div class="hist-empty">Nenhuma peça gerada ainda.</div>';return;}
+  list.innerHTML=histItems.map(e=>`
+    <div class="hist-card" onclick="loadHist(${e.id})">
+      <div class="hc-type">${e.type.slice(0,30)}</div>
+      <div class="hc-prev">${esc(e.text)}</div>
+      <div class="hc-time">⏱ ${e.time} · ${e.at}</div>
+    </div>`).join('');
+}
+
+function loadHist(id) {
+  const e=histItems.find(x=>x.id===id); if(!e)return;
+  if(mode==='batch')setMode('single');
+  const box=document.getElementById('out-box'), txt=document.getElementById('out-text');
+  txt.innerHTML=esc(e.text); txt.style.display='block';
+  box.querySelector('.ostate').style.display='none';
+  box.className='output-box has-content';
+  document.getElementById('out-actions').style.display='flex';
+  document.getElementById('counter').classList.add('show');
+  document.getElementById('c-time').textContent=e.time;
+  document.getElementById('c-words').textContent=e.text.trim().split(/\s+/).length;
+  document.getElementById('c-chars').textContent=e.text.trim().length;
+  toast('Spot carregado do histórico');
+}
+
+function clearHist(){histItems=[];renderHist();}
+
+function toast(msg){const t=document.getElementById('toast');t.textContent='✓ '+msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function today(){return new Date().toISOString().slice(0,10);}
+
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))generate();});
+</script>
+</body>
+</html>
